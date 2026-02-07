@@ -1,9 +1,11 @@
 import { v4 as uuidv4 } from "uuid";
+import { writeFileSync } from "fs";
 import {
   sorting,
   wishlist,
   wishlistItem,
   wishlistItemCreateInput,
+  wishlistSummary,
 } from "./types";
 
 const wishList: wishlistItem[] = [
@@ -36,86 +38,142 @@ const wishList: wishlistItem[] = [
   },
 ];
 
-export function getWishlist(
-  filter: string,
-  offset: null | number,
-  count: null | number,
-  sort: null | sorting,
-): wishlist {
-  let resultArray = [...wishList];
-  if (filter !== "") {
-    resultArray = resultArray.filter((item) => item.name.indexOf(filter) >= 0);
+export class WishlistService {
+  static getWishlist(
+    filter: string,
+    offset: null | number,
+    count: null | number,
+    sort: null | sorting,
+  ): wishlist {
+    let resultArray = [...wishList];
+    if (filter !== "") {
+      resultArray = resultArray.filter(
+        (item) => item.name.indexOf(filter) >= 0,
+      );
+    }
+
+    if (sort) {
+      resultArray = resultArray.sort((a, b) =>
+        sort == "ASC" ? a.price - b.price : b.price - a.price,
+      );
+    }
+
+    if (count || offset) {
+      const start = offset || 0;
+      if (count) {
+        resultArray = resultArray.splice(start, count);
+      } else {
+        resultArray = resultArray.splice(start);
+      }
+    }
+
+    return {
+      items: resultArray,
+    };
   }
 
-  if (sort) {
-    resultArray = resultArray.sort((a, b) =>
-      sort == "ASC" ? a.price - b.price : b.price - a.price,
-    );
+  static createWishlistItem(
+    input: wishlistItemCreateInput,
+  ): wishlistItem | null {
+    const item = {
+      id: uuidv4(),
+      name: input.name,
+      price: input.price,
+      stock: input.stock || 0,
+      store: input.store,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    wishList.push(item);
+    return item;
   }
 
-  if (count || offset) {
-    const start = offset || 0;
-    if (count) {
-      resultArray = resultArray.splice(start, count);
-    } else {
-      resultArray = resultArray.splice(start);
+  static updateWishlistItem(
+    itemId: string,
+    input: wishlistItemCreateInput,
+  ): wishlistItem | null {
+    const index = wishList.findIndex((item) => item.id === itemId);
+    if (index >= 0) {
+      const item = wishList[index];
+      item.name = input.name;
+      item.price = input.price;
+      item.stock = input.stock || 0;
+      item.store = input.store;
+      item.updatedAt = new Date().toISOString();
+      return item;
+    }
+    return null;
+  }
+
+  static deleteWishlistItem(itemId: string): string | null {
+    const index = wishList.findIndex((item) => item.id === itemId);
+    if (index >= 0) {
+      wishList.splice(index, 1);
+      return itemId;
+    }
+    return null;
+  }
+
+  static populateWishlist(items: number): void {
+    for (let i = 0; i < items; i++) {
+      this.createWishlistItem({
+        name: `seed item ${i}`,
+        price: Math.floor(Math.random() * 10000) / 100,
+        store: `seed store ${i}`,
+        stock: Math.floor(Math.random() * 100),
+      });
     }
   }
 
-  return {
-    products: resultArray,
-  };
-}
+  static getWishlistSummary(): wishlistSummary {
+    const summary = {
+      mostExpensiveItem: "",
+      averagePrice: 0,
+      totalCost: 0,
+      itemNumber: 0,
+    };
 
-export function createWishlistItem(
-  input: wishlistItemCreateInput,
-): wishlistItem | null {
-  const item = {
-    id: uuidv4(),
-    name: input.name,
-    price: input.price,
-    stock: input.stock || 0,
-    store: input.store,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  wishList.push(item);
-  return item;
-}
+    if (wishList.length === 0) {
+      return summary;
+    }
+    let mostExpensivePrice = 0;
 
-export function updateWishlistItem(
-  itemId: string,
-  input: wishlistItemCreateInput,
-): wishlistItem | null {
-  const index = wishList.findIndex((item) => item.id === itemId);
-  if (index >= 0) {
-    const item = wishList[index];
-    item.name = input.name;
-    item.price = input.price;
-    item.stock = input.stock || 0;
-    item.store = input.store;
-    item.updatedAt = new Date().toISOString();
-    return item;
+    summary.itemNumber = wishList.length;
+
+    for (let item of wishList) {
+      if (item.price > mostExpensivePrice) {
+        mostExpensivePrice = item.price;
+        summary.mostExpensiveItem = item.name;
+      }
+      summary.totalCost += item.price;
+    }
+
+    summary.averagePrice =
+      Math.round((summary.totalCost / summary.itemNumber) * 100) / 100;
+
+    return summary;
   }
-  return null;
-}
 
-export function deleteWishlistItem(itemId: string): string | null {
-  const index = wishList.findIndex((item) => item.id === itemId);
-  if (index >= 0) {
-    wishList.splice(index, 1);
-    return itemId;
-  }
-  return null;
-}
-
-export function populateWishlist(items: number): void {
-  for (let i = 0; i < items; i++) {
-    createWishlistItem({
-      name: `seed item ${i}`,
-      price: Math.random() * 100,
-      store: `seed store ${i}`,
-      stock: Math.floor(Math.random() * 100),
-    });
+  static generateCSV(): string {
+    let csv = "Id,Name,Price,Stock,Store,CreatedAt,UpdatedAt";
+    for (let item of wishList) {
+      csv +=
+        "\n" +
+        item.id +
+        "," +
+        item.name +
+        "," +
+        item.price.toFixed(2) +
+        "," +
+        item.stock.toString() +
+        "," +
+        item.store +
+        "," +
+        item.createdAt +
+        "," +
+        item.updatedAt;
+    }
+    writeFileSync("wishlist.csv", csv);
+    return "CSV successfully generated";
   }
 }

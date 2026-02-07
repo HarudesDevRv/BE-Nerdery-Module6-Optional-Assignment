@@ -18,7 +18,7 @@ export type wishlistItemCreateInput = {
 };
 
 export type wishlist = {
-  products: wishlistItem[];
+  items: wishlistItem[];
 };
 
 export type itemPayload = {
@@ -36,4 +36,11 @@ export type getWishlistParams = {
   sort: null | sorting;
   count: null | number;
   offset: null | number;
+};
+
+export type wishlistSummary = {
+  mostExpensiveItem: string;
+  averagePrice: number;
+  totalCost: number;
+  itemNumber: number;
 };

@@ -4,20 +4,13 @@ import express from "express";
 import { ruruHTML } from "ruru/server";
 import { readFileSync } from "fs";
 import {
-  createWishlistItem,
-  deleteWishlistItem,
-  getWishlist,
-  populateWishlist,
-  updateWishlistItem,
-} from "./wishListService";
-import {
   deleteItemPayload,
   getWishlistParams,
   itemPayload,
   wishlist,
-  wishlistItem,
   wishlistItemCreateInput,
 } from "./types";
+import { WishlistService } from "./wishListService";
 
 const typedefs = readFileSync("schema.gql", "utf-8");
 
@@ -25,7 +18,7 @@ const schema = buildSchema(typedefs);
 
 const root = {
   async getWishlist(args: getWishlistParams): Promise<wishlist> {
-    const wishList = getWishlist(
+    const wishList = WishlistService.getWishlist(
       args.filter,
       args.offset,
       args.count,
@@ -38,7 +31,7 @@ const root = {
     input: wishlistItemCreateInput;
   }): Promise<itemPayload> {
     const input = args.input;
-    const item = createWishlistItem(input);
+    const item = WishlistService.createWishlistItem(input);
     return { item, errors: [] };
   },
 
@@ -52,7 +45,7 @@ const root = {
       errors: null,
     };
     try {
-      payload.item = updateWishlistItem(args.itemId, input);
+      payload.item = WishlistService.updateWishlistItem(args.itemId, input);
     } catch (error) {
       if (error instanceof Error) {
         payload.errors = [error.message];
@@ -67,7 +60,7 @@ const root = {
       id: null,
     };
     try {
-      const id = deleteWishlistItem(args.itemId);
+      const id = WishlistService.deleteWishlistItem(args.itemId);
       payload.id = id;
     } catch (error) {
       if (error instanceof Error) {
@@ -78,14 +71,20 @@ const root = {
   },
 
   async generateRandomWishlist(args: { itemNumber: number }) {
-    populateWishlist(args.itemNumber);
+    WishlistService.populateWishlist(args.itemNumber);
     return "Database populated successfully";
+  },
+
+  async getSummary() {
+    return WishlistService.getWishlistSummary();
+  },
+
+  async getCSV() {
+    return WishlistService.generateCSV();
   },
 };
 
 const app = express();
-
-populateWishlist(100);
 
 app.all(
   "/graphql",

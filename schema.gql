@@ -14,7 +14,14 @@ type Item {
 }
 
 type Wishlist {
-  products: [Item!]!
+  items: [Item!]!
+}
+
+type Summary {
+  mostExpensiveItem: String!
+  averagePrice: Float!
+  totalCost: Float!
+  itemNumber: Int!
 }
 
 input ItemInput {
@@ -31,6 +38,8 @@ type Query {
     count: Int
     sort: Sorting
   ): Wishlist!
+  getSummary: Summary!
+  getCSV: String!
 }
 
 type ItemPayload {
