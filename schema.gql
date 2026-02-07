@@ -1,0 +1,59 @@
+enum Sorting {
+  ASC
+  DESC
+}
+
+type Item {
+  id: ID!
+  name: String!
+  price: Float!
+  stock: Int!
+  store: String!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Wishlist {
+  items: [Item!]!
+}
+
+type Summary {
+  mostExpensiveItem: String!
+  averagePrice: Float!
+  totalCost: Float!
+  itemNumber: Int!
+}
+
+input ItemInput {
+  name: String!
+  price: Float!
+  stock: Int = 0
+  store: String!
+}
+
+type Query {
+  getWishlist(
+    filter: String!
+    offset: Int
+    count: Int
+    sort: Sorting
+  ): Wishlist!
+  getSummary: Summary!
+  getCSV: String!
+}
+
+type ItemPayload {
+  errors: [String!]
+  item: Item
+}
+type DeleteItemPayload {
+  errors: [String!]
+  id: ID
+}
+
+type Mutation {
+  createItem(input: ItemInput!): ItemPayload!
+  updateItem(itemId: ID!, input: ItemInput!): ItemPayload!
+  deleteItem(itemId: ID!): DeleteItemPayload!
+  generateRandomWishlist(itemNumber: Int!): String!
+}
